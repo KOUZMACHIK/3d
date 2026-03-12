@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOCTURNIS — Lane Perpetrators</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blood: #8b0000;
+    --crimson: #c0392b;
+    --ember: #e74c3c;
+    --bone: #e8dcc8;
+    --parchment: #c9b99a;
+    --void: #050508;
+    --shadow: #0d0d18;
+    --dusk: #1a1a2e;
+    --mist: #2a2a45;
+    --fog: rgba(139,0,0,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--void);
+    color: var(--bone);
+    font-family: 'Cormorant Garamond', serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 10px; height: 10px;
+    background: var(--crimson);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.1s ease, width 0.2s, height 0.2s, background 0.2s;
+    box-shadow: 0 0 15px var(--crimson), 0 0 40px var(--blood);
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(192,57,43,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: transform 0.15s ease, width 0.3s, height 0.3s;
+  }
+
+  /* Atmospheric background */
+  .bg-atmosphere {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(139,0,0,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 20% 80%, rgba(26,26,46,0.8) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(13,13,24,0.9) 0%, transparent 60%),
+      var(--void);
+    pointer-events: none;
+  }
+
+  .bg-noise {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 256px;
+    pointer-events: none;
+  }
+
+  /* Floating perpetrator particles */
+  .perpetrator-particles {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .perpetrator-particle {
+    position: absolute;
+    opacity: 0;
+    animation: flyPerpetrator linear infinite;
+    font-size: 12px;
+    color: rgba(139,0,0,0.4);
+  }
+
+  @keyframes flyPerpetrator {
+    0% { transform: translateX(-50px) translateY(0) scaleX(1); opacity: 0; }
+    10% { opacity: 1; }
+    45% { transform: translateX(30vw) translateY(-40px) scaleX(1); }
+    50% { transform: translateX(30vw) translateY(-40px) scaleX(-1); }
+    90% { opacity: 1; }
+    100% { transform: translateX(110vw) translateY(-20px) scaleX(-1); opacity: 0; }
+  }
+
+  /* Main layout */
+  #app {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 24px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(to bottom, rgba(5,5,8,0.95), transparent);
+  }
+
+  .logo {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 14px;
+    letter-spacing: 0.3em;
+    color: var(--crimson);
+    text-transform: uppercase;
+    text-shadow: 0 0 20px rgba(192,57,43,0.5);
+  }
+
+  nav a {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--parchment);
+    text-decoration: none;
+    margin-left: 36px;
+    transition: color 0.3s;
+    opacity: 0.7;
+  }
+  nav a:hover { color: var(--ember); opacity: 1; }
+
+  /* ── HERO ── */
+  .hero {
+    height: 100vh;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Giant background text — upper portion */
+  .hero-bg-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 13vh;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .hero-bg-text span {
+    font-family: 'Arial Black', 'Helvetica Neue', sans-serif;
+    font-size: 13vw;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+    width: 100vw;
+    text-align: center;
+    display: block;
+    opacity: 0;
+    animation: fadeIn 1s 0.4s forwards;
+    user-select: none;
+  }
+
+  /* 3D Viewer — smaller, sits below text overlapping its bottom edge */
+  .viewer-wrapper {
+    position: absolute;
+    bottom: -5vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 45vw;
+    height: 90vh;
+    max-width: 600px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 3;
+    opacity: 0;
+    animation: fadeIn 1.5s 0.8s forwards;
+  }
+
+  .viewer-glow {
+    position: absolute;
+    inset: -20%;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(139,0,0,0.15), transparent 70%);
+    pointer-events: none;
+    animation: pulseGlow 4s ease-in-out infinite;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { opacity: 0.6; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.05); }
+  }
+
+  model-viewer {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    --poster-color: transparent;
+  }
+
+  /* Ground shadow under model — like a cast shadow on the floor */
+  .ground-light {
+    position: absolute;
+    bottom: 4vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 38%;
+    height: 10px;
+    background: radial-gradient(ellipse 100% 100% at 50% 50%, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.07) 55%, transparent 75%);
+    filter: blur(4px);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* Corner info blocks */
+  .hero-info-bl {
+    position: absolute;
+    bottom: 80px;
+    left: 6vw;
+    z-index: 3;
+    opacity: 0;
+    animation: fadeUp 1s 1.2s forwards;
+  }
+  .hero-info-br {
+    position: absolute;
+    bottom: 80px;
+    right: 6vw;
+    z-index: 3;
+    text-align: right;
+    opacity: 0;
+    animation: fadeUp 1s 1.4s forwards;
+  }
+  .hero-tag {
+    display: inline-block;
+    background: var(--crimson);
+    color: #fff;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    margin-bottom: 10px;
+  }
+  .hero-info-text {
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--parchment);
+    line-height: 1.6;
+    max-width: 220px;
+  }
+
+  .hero-text { display: none; }
+
+  .viewer-frame {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: 1px solid rgba(139,0,0,0.15);
+    background:
+      linear-gradient(to bottom right, rgba(139,0,0,0.08) 0%, transparent 30%),
+      linear-gradient(to top left, rgba(139,0,0,0.08) 0%, transparent 30%);
+  }
+
+  .viewer-corner {
+    position: absolute;
+    width: 24px; height: 24px;
+    border-color: var(--crimson);
+    border-style: solid;
+    opacity: 0.6;
+  }
+  .viewer-corner.tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
+  .viewer-corner.tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
+  .viewer-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
+  .viewer-corner.br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
+
+  .viewer-label {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    letter-spacing: 0.5em;
+    text-transform: uppercase;
+    color: var(--crimson);
+    opacity: 0.6;
+  }
+
+  /* ── LORE SECTION ── */
+  .lore-section {
+    padding: 120px 8vw;
+    display: grid;
+    grid-template-columns: 1fr 2px 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  .lore-divider-v {
+    background: linear-gradient(to bottom, transparent, var(--crimson), transparent);
+    height: 100%;
+    min-height: 300px;
+    opacity: 0.3;
+  }
+
+  .lore-block h2 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 13px;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--crimson);
+    margin-bottom: 20px;
+    opacity: 0.9;
+  }
+
+  .lore-block p {
+    font-size: 17px;
+    line-height: 1.9;
+    color: var(--parchment);
+    font-weight: 300;
+  }
+
+  .lore-block p + p { margin-top: 20px; }
+
+  .pull-quote {
+    font-style: italic;
+    font-size: 22px;
+    line-height: 1.6;
+    color: var(--bone);
+    border-left: 2px solid var(--crimson);
+    padding-left: 24px;
+    margin: 40px 0;
+  }
+
+  /* ── ATTRIBUTES SECTION ── */
+  .attributes-section {
+    padding: 80px 8vw 120px;
+    text-align: center;
+  }
+
+  .section-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(24px, 3vw, 40px);
+    color: var(--bone);
+    margin-bottom: 16px;
+  }
+  .section-title span { color: var(--crimson); }
+
+  .section-rule {
+    width: 120px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--crimson), transparent);
+    margin: 0 auto 64px;
+  }
+
+  .attributes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .attr-card {
+    background: rgba(13,13,24,0.8);
+    border: 1px solid rgba(139,0,0,0.15);
+    padding: 36px 24px;
+    transition: background 0.3s, border-color 0.3s, transform 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .attr-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(139,0,0,0.06), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .attr-card:hover {
+    background: rgba(26,26,46,0.9);
+    border-color: rgba(192,57,43,0.4);
+    transform: translateY(-4px);
+  }
+  .attr-card:hover::before { opacity: 1; }
+
+  .attr-icon {
+    font-size: 28px;
+    margin-bottom: 16px;
+    display: block;
+    filter: drop-shadow(0 0 8px rgba(192,57,43,0.5));
+  }
+
+  .attr-name {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--crimson);
+    margin-bottom: 12px;
+  }
+
+  .attr-bar-bg {
+    height: 2px;
+    background: rgba(139,0,0,0.2);
+    margin-bottom: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .attr-bar-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    background: linear-gradient(to right, var(--blood), var(--ember));
+    box-shadow: 0 0 8px var(--crimson);
+    animation: fillBar 1.5s ease-out forwards;
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+
+  @keyframes fillBar {
+    to { transform: scaleX(1); }
+  }
+
+  .attr-value {
+    font-size: 13px;
+    color: var(--parchment);
+    opacity: 0.7;
+    letter-spacing: 0.15em;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 48px 8vw;
+    border-top: 1px solid rgba(139,0,0,0.15);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .footer-logo {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--crimson);
+    opacity: 0.7;
+  }
+
+  .footer-text {
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: var(--parchment);
+    opacity: 0.4;
+    text-transform: uppercase;
+  }
+
+  /* Scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translateY(20px); }
+  }
+
+  @keyframes fadeIn {
+    to { opacity: 1; }
+    from { opacity: 0; }
+  }
+
+  /* Scroll indicator */
+  .scroll-hint {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    animation: fadeIn 1s 2s forwards;
+  }
+  .scroll-hint span {
+    font-size: 10px;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--crimson);
+    opacity: 0.6;
+  }
+  .scroll-line {
+    width: 1px;
+    height: 50px;
+    background: linear-gradient(to bottom, var(--crimson), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.3; transform: scaleY(1); }
+    50% { opacity: 0.8; transform: scaleY(0.7); }
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .hero { height: 100vh; }
+    .hero-bg-text span { font-size: clamp(40px, 10vw, 100px); }
+    model-viewer { width: 90vw !important; }
+    .hero-info-bl, .hero-info-br { display: none; }
+    .lore-section { grid-template-columns: 1fr; }
+    .lore-divider-v { display: none; }
+    header { padding: 20px 24px; }
+    nav a { margin-left: 20px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- Atmosphere -->
+<div class="bg-atmosphere"></div>
+<div class="bg-noise"></div>
+<div class="perpetrator-particles" id="perpetratorParticles"></div>
+
+<div id="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">Nocturnis</div>
+    <nav>
+      <a href="#creature">Creature</a>
+      <a href="#lore">Lore</a>
+      <a href="#attributes">Attributes</a>
+    </nav>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero" id="creature">
+
+    <!-- Giant background text -->
+    <div class="hero-bg-text">
+      <span>PERPETRATORS</span>
+    </div>
+
+    <!-- 3D Model centered on top -->
+    <div class="viewer-wrapper">
+      <div class="viewer-glow"></div>
+      <model-viewer
+        src="malawi.glb"
+        alt="Lane Perpetrators 3D Model"
+        id="mainModel"
+        orientation="0deg 0deg 90deg"
+        interaction-prompt="none"
+        shadow-intensity="0"
+        environment-image="neutral"
+        exposure="0.6"
+        autoplay
+        animation-crossfade-duration="0"
+        style="width:100%;height:100%;background:transparent;pointer-events:none;"
+      ></model-viewer>
+      <div class="ground-light"></div>
+    </div>
+
+    <!-- Bottom-left info -->
+    <div class="hero-info-bl">
+      <div class="hero-tag">№ 0013</div>
+      <div class="hero-info-text">Born of shadow<br>and ancient hunger,<br>it watches from<br>the dark between stars.</div>
+    </div>
+
+    <!-- Bottom-right info -->
+    <div class="hero-info-br">
+      <div class="hero-tag">Classified</div>
+      <div class="hero-info-text">Cryptid Registry<br>Restricted Access</div>
+    </div>
+
+
+
+  </section>
+
+  <!-- Lore Section -->
+  <section class="lore-section" id="lore">
+
+    <div class="lore-block reveal">
+      <h2>Origin</h2>
+      <p>
+        The creature has no recorded name in any living language. Hunters who ventured
+        into the obsidian valleys of the northern ridge returned with descriptions
+        too inconsistent to reconcile — save for one detail: the wings.
+      </p>
+      <p>
+        Leathery and vast, they spread like the unfolding of a buried memory, blocking
+        out the moon with a silence that predators learn only after centuries of patience.
+      </p>
+    </div>
+
+    <div class="lore-divider-v"></div>
+
+    <div class="lore-block reveal" style="transition-delay: 0.2s;">
+      <h2>Nature</h2>
+      <div class="pull-quote">
+        "It does not hunt. It waits, and the darkness brings everything to it."
+        <br><br><em style="font-size:14px;opacity:0.6;">— Field Notes, Expedition VII</em>
+      </div>
+      <p>
+        Those who have survived an encounter describe not fear, but recognition —
+        as if the creature is something half-remembered from before waking. Its
+        echolocation reaches frequencies that resonate in human bone.
+      </p>
+    </div>
+
+  </section>
+
+  <!-- Attributes -->
+  <section class="attributes-section" id="attributes">
+    <h2 class="section-title reveal">Creature <span>Attributes</span></h2>
+    <div class="section-rule reveal"></div>
+
+    <div class="attributes-grid reveal">
+
+      <div class="attr-card">
+        <span class="attr-icon">🦇</span>
+        <div class="attr-name">Echolocation</div>
+        <div class="attr-bar-bg"><div class="attr-bar-fill" style="width:95%;animation-delay:0.2s;"></div></div>
+        <div class="attr-value">APEX · 95%</div>
+      </div>
+
+      <div class="attr-card">
+        <span class="attr-icon">🌑</span>
+        <div class="attr-name">Shadow Mastery</div>
+        <div class="attr-bar-bg"><div class="attr-bar-fill" style="width:100%;animation-delay:0.4s;"></div></div>
+        <div class="attr-value">MAXIMUM · 100%</div>
+      </div>
+
+      <div class="attr-card">
+        <span class="attr-icon">⚡</span>
+        <div class="attr-name">Agility</div>
+        <div class="attr-bar-bg"><div class="attr-bar-fill" style="width:88%;animation-delay:0.6s;"></div></div>
+        <div class="attr-value">HIGH · 88%</div>
+      </div>
+
+      <div class="attr-card">
+        <span class="attr-icon">💀</span>
+        <div class="attr-name">Lethality</div>
+        <div class="attr-bar-bg"><div class="attr-bar-fill" style="width:92%;animation-delay:0.8s;"></div></div>
+        <div class="attr-value">LETHAL · 92%</div>
+      </div>
+
+      <div class="attr-card">
+        <span class="attr-icon">🧠</span>
+        <div class="attr-name">Intelligence</div>
+        <div class="attr-bar-bg"><div class="attr-bar-fill" style="width:78%;animation-delay:1.0s;"></div></div>
+        <div class="attr-value">HIGH · 78%</div>
+      </div>
+
+      <div class="attr-card">
+        <span class="attr-icon">🩸</span>
+        <div class="attr-name">Endurance</div>
+        <div class="attr-bar-bg"><div class="attr-bar-fill" style="width:85%;animation-delay:1.2s;"></div></div>
+        <div class="attr-value">EXTREME · 85%</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-logo">Nocturnis</div>
+    <div class="footer-text">Cryptid Archives — Restricted Access</div>
+  </footer>
+
+</div>
+
+<!-- model-viewer library -->
+<script type="module" src="https://cdnjs.cloudflare.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+
+<script>
+// Custom cursor
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mouseX = 0, mouseY = 0;
+let ringX = 0, ringY = 0;
+
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  cursor.style.left = mouseX + 'px';
+  cursor.style.top = mouseY + 'px';
+});
+
+function animateRing() {
+  ringX += (mouseX - ringX) * 0.12;
+  ringY += (mouseY - ringY) * 0.12;
+  ring.style.left = ringX + 'px';
+  ring.style.top = ringY + 'px';
+  requestAnimationFrame(animateRing);
+}
+animateRing();
+
+document.querySelectorAll('a, model-viewer').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.width = '18px';
+    cursor.style.height = '18px';
+    ring.style.width = '56px';
+    ring.style.height = '56px';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.width = '10px';
+    cursor.style.height = '10px';
+    ring.style.width = '36px';
+    ring.style.height = '36px';
+  });
+});
+
+
+
+// Scroll-lock: smooth lerp rotation, normalized speed
+let scrollAccum = 0;
+let displayAccum = 0; // smoothly interpolated value
+const SCROLL_NEEDED = 300;
+const STEP = 8;
+let animating = false;
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+let lastDisplayAccum = 0;
+let animPaused = true;
+
+function animateModel() {
+  displayAccum = lerp(displayAccum, scrollAccum, 0.08);
+  const progress = displayAccum / SCROLL_NEEDED;
+  const zRot = 90 - (progress * 180);
+  const model = document.getElementById('mainModel');
+  if (model) {
+    model.setAttribute('orientation', `0deg 0deg ${zRot}deg`);
+    // Play walk animation only when actively rotating, pause when still
+    const moving = Math.abs(displayAccum - lastDisplayAccum) > 0.05;
+    if (moving && animPaused) {
+      model.play({ repetitions: Infinity });
+      animPaused = false;
+    } else if (!moving && !animPaused) {
+      model.pause();
+      animPaused = true;
+    }
+    lastDisplayAccum = displayAccum;
+  }
+
+  if (Math.abs(displayAccum - scrollAccum) > 0.1) {
+    requestAnimationFrame(animateModel);
+  } else {
+    displayAccum = scrollAccum;
+    animating = false;
+    // Pause when done
+    const model2 = document.getElementById('mainModel');
+    if (model2 && !animPaused) { model2.pause(); animPaused = true; }
+  }
+}
+
+function startAnim() {
+  if (!animating) {
+    animating = true;
+    requestAnimationFrame(animateModel);
+  }
+}
+
+// Pause animation on load, only play during scroll
+document.getElementById('mainModel').addEventListener('load', function() {
+  this.pause();
+});
+
+window.addEventListener('wheel', function(e) {
+  const atTop = window.scrollY <= 0;
+  const scrollingUp = e.deltaY < 0;
+  const rotationComplete = scrollAccum >= SCROLL_NEEDED;
+  const direction = e.deltaY > 0 ? 1 : -1;
+
+  if (rotationComplete && atTop && scrollingUp) {
+    e.preventDefault();
+    scrollAccum = Math.max(0, scrollAccum - STEP);
+    startAnim();
+    return;
+  }
+
+  if (!rotationComplete) {
+    e.preventDefault();
+    scrollAccum = Math.max(0, Math.min(scrollAccum + direction * STEP, SCROLL_NEEDED));
+    startAnim();
+    return;
+  }
+}, { passive: false });
+
+// Touch support
+let touchStartY = 0;
+let lastTouchY = 0;
+window.addEventListener('touchstart', function(e) {
+  touchStartY = e.touches[0].clientY;
+  lastTouchY = touchStartY;
+}, { passive: true });
+
+window.addEventListener('touchmove', function(e) {
+  const currentY = e.touches[0].clientY;
+  const direction = lastTouchY > currentY ? 1 : -1;
+  lastTouchY = currentY;
+  const atTop = window.scrollY <= 0;
+  const scrollingUp = direction < 0;
+  const rotationComplete = scrollAccum >= SCROLL_NEEDED;
+
+  if (rotationComplete && atTop && scrollingUp) {
+    e.preventDefault();
+    scrollAccum = Math.max(0, scrollAccum - STEP);
+    startAnim();
+    return;
+  }
+
+  if (!rotationComplete) {
+    e.preventDefault();
+    scrollAccum = Math.max(0, Math.min(scrollAccum + direction * STEP, SCROLL_NEEDED));
+    startAnim();
+    return;
+  }
+}, { passive: false });
+
+// Perpetrator particles
+const container = document.getElementById('perpetratorParticles');
+for (let i = 0; i < 12; i++) {
+  const p = document.createElement('div');
+  p.className = 'perpetrator-particle';
+  p.textContent = '🦇';
+  p.style.top = (10 + Math.random() * 80) + 'vh';
+  p.style.animationDuration = (15 + Math.random() * 20) + 's';
+  p.style.animationDelay = (Math.random() * 25) + 's';
+  p.style.fontSize = (8 + Math.random() * 10) + 'px';
+  container.appendChild(p);
+}
+
+// Scroll reveal
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.15 });
+reveals.forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
